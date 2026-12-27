@@ -3,10 +3,11 @@ import styled from '@emotion/styled';
 import RehypeReact from 'rehype-react';
 
 import { colors, monoStack } from '../styles/colors';
+import ImageSlider from './ImageSlider';
 
 const renderAst = new RehypeReact({
   createElement: React.createElement,
-  components: {},
+  components: { 'image-slider': ImageSlider },
 }).Compiler;
 
 const Ast = ({ ast, ...props }: any) => {
@@ -110,7 +111,8 @@ export const PostFullContent = styled.section`
     border-radius: 0;
   }
 
-  /* images on one line in markdown → side by side (gatsby-remark-image-layout) */
+  /* images on one line with widths that fit → side by side, otherwise → ImageSlider
+     (gatsby-remark-image-layout) */
   .image-row {
     display: flex;
     justify-content: center;
@@ -122,6 +124,24 @@ export const PostFullContent = styled.section`
   .image-row-item {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  .image-slide {
+    display: flex;
+    flex: 0 0 100%;
+    justify-content: center;
+    min-width: 0;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .image-slide-item {
+    width: 100%;
+  }
+
+  .image-slide-item img,
+  .image-slide-item .gatsby-resp-image-wrapper {
+    margin: 0 auto !important;
   }
 
   .image-sized {

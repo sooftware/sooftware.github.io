@@ -42,9 +42,10 @@ module.exports = {
             },
           },
           'gatsby-remark-prismjs',
-          'gatsby-remark-copy-linked-files',
-          // must run before gatsby-remark-images (side-by-side images, kept widths)
+          // must run before gatsby-remark-images (image sliders and rows, kept widths)
+          // and gatsby-remark-copy-linked-files (it rewrites the paths of gif/svg files)
           'gatsby-remark-image-layout',
+          'gatsby-remark-copy-linked-files',
           'gatsby-remark-smartypants',
           'gatsby-remark-reading-time',
           {

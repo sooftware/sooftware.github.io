@@ -1,12 +1,17 @@
 /**
  * Image layout for posts, run before gatsby-remark-images.
  *
- * - Images written on the same line render side by side:
+ * - Images written on the same line become a slider, one image at a time
+ *   (rendered by src/components/ImageSlider.tsx):
  *     ![](a.png) ![](b.png)
+ * - With widths that fit on one line they render side by side instead:
  *     <img src="a.png" width="25%"><img src="b.png" width="25%">
  * - A `width` on <img> is kept. gatsby-remark-images drops it when it swaps
  *   the tag for a responsive image, so the width moves onto a wrapper <div>.
  */
+const path = require('path');
+const sharp = require('sharp');
+
 const IMG_TAG = /<img\b[^>]*>/gi;
 
 const attr = (tag, name) => {
@@ -28,6 +33,45 @@ const rowHtml = imgs =>
     })
     .join('')
   + '</div>';
+
+// Side by side needs a width on some image, and room for all of them. The blog
+// editor preview (isImageRow) follows the same rule.
+const fitsInRow = imgs => {
+  const total = imgs.reduce((sum, { width }) => sum + (/%$/.test(width) ? parseFloat(width) : 0), 0);
+  return imgs.every(({ width }) => width) ? total <= 100 : imgs.some(({ width }) => width) && total < 100;
+};
+
+// width / height as displayed, 0 when the file can't be read (e.g. a remote image)
+const aspectRatio = async (tag, dir) => {
+  try {
+    const { width, height, orientation } = await sharp(path.join(dir, decodeURI(attr(tag, 'src')))).metadata();
+    return orientation >= 5 ? height / width : width / height;
+  } catch {
+    return 0;
+  }
+};
+
+// Every slide gets the height of the widest image, so the page doesn't jump
+// between slides, and no slide is taller than the screen.
+const sliderHtml = async (imgs, dir) => {
+  const ratios = await Promise.all(imgs.map(({ tag }) => aspectRatio(tag, dir)));
+  const frame = Math.min(16 / 9, Math.max(...ratios));
+  const style = ratio => [
+    `width: ${Math.min(100, (ratio / frame) * 100).toFixed(2)}%`,
+    `max-width: calc(min(70vh, 620px) * ${ratio.toFixed(4)})`,
+    // keeps the height before the image loads, or Safari snaps to another slide
+    `aspect-ratio: ${ratio.toFixed(4)}`,
+  ].join('; ');
+
+  return '<image-slider>'
+    + imgs
+      .map(({ tag }, i) => {
+        const size = ratios.every(Boolean) ? ` style="${style(ratios[i])}"` : '';
+        return `<div class="image-slide"><div class="image-slide-item"${size}>${tag}</div></div>`;
+      })
+      .join('')
+    + '</image-slider>';
+};
 
 const sizedHtml = ({ tag, width }) =>
   `<div class="image-sized" style="width: ${cssWidth(width)}">${tag}</div>`;
@@ -63,13 +107,25 @@ const walk = (node, fn, parent = null) => {
   (node.children || []).forEach(child => walk(child, fn, node));
 };
 
-module.exports = ({ markdownAST }) => {
+module.exports = async ({ markdownAST, markdownNode, getNode }) => {
+  const { dir = '' } = getNode(markdownNode.parent) || {};
+  const pending = [];
+  const layOut = (node, imgs) => {
+    if (fitsInRow(imgs)) {
+      node.value = rowHtml(imgs);
+    } else {
+      pending.push(sliderHtml(imgs, dir).then(html => {
+        node.value = html;
+      }));
+    }
+  };
+
   walk(markdownAST, (node, parent) => {
     if (node.type === 'paragraph') {
       const imgs = onlyImagesIn(node);
       if (imgs && imgs.length >= 2) {
         node.type = 'html';
-        node.value = rowHtml(imgs);
+        layOut(node, imgs);
         delete node.children;
       }
       return;
@@ -83,12 +139,13 @@ module.exports = ({ markdownAST }) => {
       }
 
       if (imgs.length >= 2) {
-        node.value = rowHtml(imgs);
+        layOut(node, imgs);
       } else if (imgs[0].width) {
         node.value = sizedHtml(imgs[0]);
       }
     }
   });
 
+  await Promise.all(pending);
   return markdownAST;
 };
