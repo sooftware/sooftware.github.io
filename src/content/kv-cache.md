@@ -493,41 +493,7 @@ Decode는 토큰 하나마다 이 요청의 캐시 전체를 읽습니다. 캐�
 5. Prefill은 한 번에 채우고(연산이 병목), Decode는 한 칸씩 늘리며 캐시 전체를 읽는다(메모리가 병목).
 6. 비용은 GPU 메모리. 토큰 하나에 128KB(Llama 3 8B)라서, 길수록 동시에 받을 요청 수가 줄어든다.
 
-## 부록: MLP는 왜 캐시가 없을까?
-
-### 어텐션은 주고받고, MLP는 각자 처리한다
-
-어텐션은 am 자리의 출력을 만들 때 7개 토큰 전부의 K·V를 섞어 옵니다. MLP는 am 벡터 하나만 넣습니다. 그래서 아래 두 코드의 결과가 같습니다.
-
-<img src="img/kv-cache/app-mlp-role.png" width=700>
-
-- **그럼 MLP는 맥락을 모를까?** 아닙니다. 어텐션 다음에 오니까, 앞 토큰 정보가 이미 섞인 am 벡터를 받아서 가공합니다. 회의에서 듣고(어텐션) 자리로 돌아와 혼자 정리하는(MLP) 셈입니다.
-- **그래서 MLP는 캐시할 게 없습니다.** 이전 토큰의 MLP 결과는 다시 쓸 일이 없습니다. 매번 이전 토큰이 필요한 건 어텐션의 K, V뿐입니다.
-
-### MLP가 없으면 토큰들이 다 비슷해진다
-
-어텐션 출력은 V들의 가중평균이라, 섞기만 반복하면 차이가 지워집니다. 물감 일곱 개가 매번 서로를 조금씩 섞어 오면 결국 전부 같은 회갈색이 되는 것처럼요. 순수 어텐션만 쌓으면 층이 깊어질수록 이중 지수적으로 한 벡터로 무너진다는 연구도 있습니다(rank collapse).  
-  
-<img src="img/kv-cache/app-mlp-why.png" width=700>
-
-실제 Transformer가 무너지지 않는 건 두 장치 덕분입니다.
-
-- **잔차 연결 (Add)** : 어텐션 결과에 원래 내 벡터를 다시 더합니다. 섞어 온 색 위에 내 색을 다시 칠하는 셈입니다.
-- **MLP** : 토큰마다 따로 비선형 변환을 해서 섞인 색을 각자 다른 방향으로 다시 틀어 줍니다.
-
-MLP는 덩치도 큽니다. Llama 3 8B 레이어 하나에서 어텐션이 약 42M, MLP가 약 176M으로 **파라미터의 약 80%** 가 MLP입니다.
-
-> Dong et al. 2021, *Attention is not all you need: pure attention loses rank doubly exponentially with depth*
-
-### "MLP = 지식 저장소", 지금은 이렇게 본다
-
-<img src="img/kv-cache/app-mlp-knowledge.png" width=700>
-
-처음엔 MLP를 key-value 메모리처럼 보고 "에펠탑 → 파리" 같은 사실이 특정 레이어에 있다고 해석했지만, 고친 사실이 주변으로 퍼지지 않는다는 반론이 나왔습니다. 지금은 지식이 여러 레이어에 흩어져 겹쳐 저장된다(superposition)고 보는 게 주류입니다.
-
-비유하면 MLP는 사전, 어텐션은 사전을 찾아보는 손입니다. 다만 사전은 여러 레이어에 나뉘어 있고, 페이지가 겹쳐 인쇄돼 있습니다. 이 분야는 아직 연구가 활발해서 해석이 계속 바뀌고 있습니다.
-
-## 더 읽어볼 자료
+## Reference
 
 - [어텐션 메커니즘 · Sooftware 블로그](https://sooftware.github.io/attention/)
 - [The Illustrated Transformer · Jay Alammar](https://jalammar.github.io/illustrated-transformer/)
