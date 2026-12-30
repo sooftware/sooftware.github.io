@@ -171,14 +171,13 @@ export const PostFullContent = styled.section`
 
   blockquote {
     margin: 0 0 1.6em;
-    padding: 16px 20px;
-    color: ${colors.body};
-    background: ${colors.surface};
-    border-radius: 12px;
+    padding: 2px 0 2px 18px;
+    color: ${colors.subtle};
+    border-left: 4px solid ${colors.line};
   }
 
   blockquote p {
-    margin: 0 0 1em 0;
+    margin: 0 0 0.6em 0;
     color: inherit;
     font-size: inherit;
     line-height: inherit;
@@ -228,9 +227,12 @@ export const PostFullContent = styled.section`
   }
 
   hr {
-    margin: 3.2em auto;
-    width: 64px;
-    border-top: 1px solid ${colors.line};
+    margin: 3.6em auto;
+    width: 48px;
+    height: 6px;
+    border: 0;
+    background: radial-gradient(circle, ${colors.subtle} 2.5px, transparent 3px) center / 16px 6px repeat-x;
+    opacity: 0.7;
   }
 
   h1,
@@ -329,8 +331,8 @@ export const PostFullContent = styled.section`
     }
 
     blockquote {
-      color: ${colors.darkBody};
-      background: ${colors.darkSurface};
+      color: ${colors.darkSubtle};
+      border-left-color: ${colors.darkLine};
     }
 
     a {
@@ -348,7 +350,7 @@ export const PostFullContent = styled.section`
     }
 
     hr {
-      border-top-color: ${colors.darkLine};
+      background-image: radial-gradient(circle, ${colors.darkSubtle} 2.5px, transparent 3px);
     }
 
     figcaption {
